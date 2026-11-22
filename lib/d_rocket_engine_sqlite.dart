@@ -83,6 +83,7 @@ export 'src/sql/sqlite_companion.dart';
 export 'src/sql/sqlite_value_converter.dart';
 export 'src/sql/sqlite_value_converters.dart';
 export 'src/sql/sqlite_read_queue.dart';
+export 'src/sql/sqlite_read_pool.dart';
 export 'src/sql/sqlite_migration_review.dart';
 //: `redact_pragma_key.dart` lives in d_rocket core
 // (the function is a pure string transformation).

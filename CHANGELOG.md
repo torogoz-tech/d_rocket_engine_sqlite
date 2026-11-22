@@ -27,6 +27,9 @@ version number.
 * Added `SqliteCompanion` for parameterized partial INSERT/UPDATE statements.
 * Added `SqliteReadQueue` for deterministic read ordering on a SQLite
   connection.
+* Added `SqliteReadPool` for optional round-robin reads across independent
+  caller-owned SQLite providers; the default single-connection queue remains
+  unchanged.
 
 ## [2.1.0] — Unreleased
 

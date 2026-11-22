@@ -36,4 +36,29 @@ void main() {
     expect(rows[0].single['value'], 1);
     expect(rows[1].single['value'], 1);
   });
+
+  test('round-robins reads across independent providers', () async {
+    final SqliteQueryProvider first = SqliteQueryProvider.inMemory();
+    final SqliteQueryProvider second = SqliteQueryProvider.inMemory();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    first.execute('CREATE TABLE values_table (value INTEGER)');
+    second.execute('CREATE TABLE values_table (value INTEGER)');
+    first.execute('INSERT INTO values_table (value) VALUES (1)');
+    second.execute('INSERT INTO values_table (value) VALUES (2)');
+
+    final SqliteReadPool pool = SqliteReadPool(<SqliteQueryProvider>[
+      first,
+      second,
+    ]);
+
+    final List<Row> firstRows =
+        await pool.select(SqliteQuery.select('SELECT value FROM values_table'));
+    final List<Row> secondRows =
+        await pool.select(SqliteQuery.select('SELECT value FROM values_table'));
+
+    expect(pool.length, 2);
+    expect(firstRows.single['value'], 1);
+    expect(secondRows.single['value'], 2);
+  });
 }

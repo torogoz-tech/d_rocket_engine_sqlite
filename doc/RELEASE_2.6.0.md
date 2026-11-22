@@ -12,6 +12,9 @@ review tooling around schema changes.
 - Deterministic serialized reads through `SqliteReadQueue`.
 - `SqliteMigrationReview` classification of safe versus destructive changes,
   including manual-review guidance for `ALTER TABLE` operations.
+- `SqliteReadPool` distributes reads across caller-owned independent SQLite
+  providers. Isolate creation remains a host concern because database handles
+  cannot be transferred safely by the engine package.
 
 The package has not been pushed or published. Its compatibility matrix will be
 verified after the coordinated 2.6.0 artifacts are available.
