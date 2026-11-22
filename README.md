@@ -4,7 +4,7 @@
   <img src="assets/banner.png" alt="d_rocket_engine_sqlite banner" width="100%">
 </p>
 
-> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 2.0.**
+> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 2.6.0.**
 > Register once at app startup; the `Db` / `DbContext` /
 > `DbSet` / LINQ-SQL `Queryable` / auto-migrations
 > stack lights up. If you only need serialization,
@@ -30,13 +30,13 @@ Consumers opt in:
 ```yaml
 # pubspec.yaml
 dependencies:
-  d_rocket: ^2.1.0
+  d_rocket: ^2.6.0
 
   # Only add this if you use Db / DbContext / DbSet /
   # auto-migrations. Without it (or another
   # d_rocket_engine_* engine), Db.open throws a
   # clear "no engine registered" error.
-  d_rocket_engine_sqlite: ^2.1.0
+  d_rocket_engine_sqlite: ^2.6.0
 ```
 
 ```dart
@@ -76,6 +76,10 @@ void main() async {
 - Exposes the four SQLCipher tunables through
   `EncryptionConfig` (kdf iterations, HMAC size,
   page size, kdf algorithm).
+- Provides `SqliteValueConverter<T>` registrations for custom values such as
+  decimals and dates used by `SqliteCompanion` binds.
+- Provides `SqliteMigrationReview` so destructive schema changes are reported
+  for explicit review instead of being treated like safe additions.
 
 ## The 2.0.0 native binding strategy
 
