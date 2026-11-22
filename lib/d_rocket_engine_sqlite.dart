@@ -81,6 +81,7 @@ export 'src/sql/query_provider.dart';
 export 'src/sql/sqlite_query.dart';
 export 'src/sql/sqlite_companion.dart';
 export 'src/sql/sqlite_read_queue.dart';
+export 'src/sql/sqlite_migration_review.dart';
 //: `redact_pragma_key.dart` lives in d_rocket core
 // (the function is a pure string transformation).
 // d_rocket_engine_sqlite re-exports d_rocket

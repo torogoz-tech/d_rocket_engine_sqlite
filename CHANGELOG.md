@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] — 2.6.0 program
+
+* Added `SqliteMigrationReview` to classify pending schema changes and clearly
+  flag destructive `ALTER TABLE` operations for manual review.
+* Added companion/read-queue and validated custom SQL contracts to the 2.6.0
+  SQLite data-layer surface.
+
 All notable changes to `d_rocket_engine_sqlite` are
 documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and
