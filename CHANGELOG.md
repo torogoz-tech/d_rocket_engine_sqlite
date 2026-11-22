@@ -15,6 +15,9 @@ version number.
 * Added validated parameterized `SqliteQuery.select` and
   `SqliteQuery.execute` contracts with provider helpers. Multiple statements
   and mismatched SELECT/command kinds are rejected before execution.
+* Added `SqliteCompanion` for parameterized partial INSERT/UPDATE statements.
+* Added `SqliteReadQueue` for deterministic read ordering on a SQLite
+  connection.
 
 ## [2.1.0] — Unreleased
 
