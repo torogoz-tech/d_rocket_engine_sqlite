@@ -7,6 +7,8 @@ review tooling around schema changes.
 
 - Validated parameterized custom SQL queries.
 - Partial INSERT/UPDATE companion statements.
+- Extensible `SqliteValueConverter<T>` registrations for decimal, date/time and
+  other application values used by parameterized companions.
 - Deterministic serialized reads through `SqliteReadQueue`.
 - `SqliteMigrationReview` classification of safe versus destructive changes,
   including manual-review guidance for `ALTER TABLE` operations.

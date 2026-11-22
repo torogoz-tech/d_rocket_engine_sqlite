@@ -1,11 +1,17 @@
 import 'sqlite_query.dart';
+import 'sqlite_value_converters.dart';
 
 /// Builds parameterized partial INSERT and UPDATE statements for SQLite.
 class SqliteCompanion {
-  const SqliteCompanion({required this.table, required this.values});
+  const SqliteCompanion({
+    required this.table,
+    required this.values,
+    this.converters,
+  });
 
   final String table;
   final Map<String, Object?> values;
+  final SqliteValueConverters? converters;
 
   SqliteQuery insertQuery() {
     _validateValues();
@@ -14,7 +20,7 @@ class SqliteCompanion {
       'INSERT INTO ${_identifier(table)} '
       '(${columns.map(_identifier).join(', ')}) '
       'VALUES (${List<String>.filled(columns.length, '?').join(', ')})',
-      binds: columns.map((String column) => values[column]).toList(),
+      binds: columns.map((String column) => _encode(values[column])).toList(),
     );
   }
 
@@ -32,11 +38,13 @@ class SqliteCompanion {
       '${columns.map((String column) => '${_identifier(column)} = ?').join(', ')} '
       'WHERE ${predicates.join(' AND ')}',
       binds: <Object?>[
-        ...columns.map((String column) => values[column]),
-        ...where.values,
+        ...columns.map((String column) => _encode(values[column])),
+        ...where.values.map(_encode),
       ],
     );
   }
+
+  Object? _encode(Object? value) => converters?.encode(value) ?? value;
 
   void _validateValues() {
     if (values.isEmpty) {

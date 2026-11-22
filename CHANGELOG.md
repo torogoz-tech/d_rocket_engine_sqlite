@@ -4,6 +4,8 @@
 
 * Added `SqliteMigrationReview` to classify pending schema changes and clearly
   flag destructive `ALTER TABLE` operations for manual review.
+* Added extensible `SqliteValueConverter<T>` registrations for custom values
+  such as decimals and date/time fields.
 * Added companion/read-queue and validated custom SQL contracts to the 2.6.0
   SQLite data-layer surface.
 
