@@ -78,6 +78,7 @@ export 'src/cli/migration_diagnostic_file.dart';
 // engine is imported alongside d_rocket.
 export 'src/sql/key_provider.dart';
 export 'src/sql/query_provider.dart';
+export 'src/sql/sqlite_query.dart';
 //: `redact_pragma_key.dart` lives in d_rocket core
 // (the function is a pure string transformation).
 // d_rocket_engine_sqlite re-exports d_rocket

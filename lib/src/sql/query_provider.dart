@@ -17,6 +17,7 @@ import 'package:d_rocket/d_rocket.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'encryption_config.dart';
+import 'sqlite_query.dart';
 
 ///: a generic database exception. Wraps any
 /// error raised by the underlying sqlite3 binding (and
@@ -249,6 +250,14 @@ class SqliteQueryProvider
     }
   }
 
+  /// Executes a validated custom SELECT with bound parameters.
+  List<Row> selectQuery(SqliteQuery query) {
+    if (!query.expectsRows) {
+      throw ArgumentError.value(query, 'query', 'Expected a SELECT query');
+    }
+    return selectWithBinds(query.sql, query.binds);
+  }
+
   /// Legacy sync API (pre-). Use [selectAsync] in
   /// new code.
   @override
@@ -317,6 +326,14 @@ class SqliteQueryProvider
       );
       rethrow;
     }
+  }
+
+  /// Executes a validated custom command with bound parameters.
+  void executeQuery(SqliteQuery query) {
+    if (query.expectsRows) {
+      throw ArgumentError.value(query, 'query', 'Expected a command query');
+    }
+    execute(query.sql, query.binds);
   }
 
   /// Legacy sync API (pre-). Use [disposeAsync] in
