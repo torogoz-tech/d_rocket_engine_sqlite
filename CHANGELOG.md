@@ -8,6 +8,14 @@ documented in this file. Versions follow
 `d_rocket_engine_sqlite` release with the same
 version number.
 
+## [Unreleased] — 2.6.0 program
+
+### Added
+
+* Added validated parameterized `SqliteQuery.select` and
+  `SqliteQuery.execute` contracts with provider helpers. Multiple statements
+  and mismatched SELECT/command kinds are rejected before execution.
+
 ## [2.1.0] — Unreleased
 
 ### Added
