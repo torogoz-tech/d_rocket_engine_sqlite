@@ -4,7 +4,7 @@ description: >-
   the SQLCipher probe) to drive DbContext / DbSet / LINQ-SQL
   push-down and auto-migrations on iOS, Android, macOS,
   Linux, and Windows.
-version: 2.6.0
+version: 2.6.1
 
 repository: https://github.com/torogoz-tech/d_rocket_engine_sqlite
 homepage: https://github.com/torogoz-tech/d_rocket_engine_sqlite

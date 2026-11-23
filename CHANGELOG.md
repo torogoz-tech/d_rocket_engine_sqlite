@@ -1,14 +1,5 @@
 # Changelog
 
-## [Unreleased] — 2.6.0 program
-
-* Added `SqliteMigrationReview` to classify pending schema changes and clearly
-  flag destructive `ALTER TABLE` operations for manual review.
-* Added extensible `SqliteValueConverter<T>` registrations for custom values
-  such as decimals and date/time fields.
-* Added companion/read-queue and validated custom SQL contracts to the 2.6.0
-  SQLite data-layer surface.
-
 All notable changes to `d_rocket_engine_sqlite` are
 documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/) and
@@ -17,7 +8,17 @@ documented in this file. Versions follow
 `d_rocket_engine_sqlite` release with the same
 version number.
 
-## [Unreleased] — 2.6.0 program
+## [Unreleased]
+
+Future changes will be listed here.
+
+## [2.6.1] — 2026-11-22
+
+### Documentation
+
+* Updated the SQLite README and release metadata to the 2.6.1 package line.
+
+## [2.6.0] — 2026-11-22
 
 ### Added
 

@@ -4,7 +4,7 @@
   <img src="assets/banner.png" alt="d_rocket_engine_sqlite banner" width="100%">
 </p>
 
-> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 2.6.0.**
+> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 2.6.1.**
 > Register once at app startup; the `Db` / `DbContext` /
 > `DbSet` / LINQ-SQL `Queryable` / auto-migrations
 > stack lights up. If you only need serialization,
@@ -30,13 +30,13 @@ Consumers opt in:
 ```yaml
 # pubspec.yaml
 dependencies:
-  d_rocket: ^2.6.0
+  d_rocket: ^2.6.1
 
   # Only add this if you use Db / DbContext / DbSet /
   # auto-migrations. Without it (or another
   # d_rocket_engine_* engine), Db.open throws a
   # clear "no engine registered" error.
-  d_rocket_engine_sqlite: ^2.6.0
+  d_rocket_engine_sqlite: ^2.6.1
 ```
 
 ```dart
