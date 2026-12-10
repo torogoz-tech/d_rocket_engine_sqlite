@@ -12,6 +12,21 @@ version number.
 
 Future changes will be listed here.
 
+## [2.7.0] — 2026-12-09
+
+### Compatibility
+
+* Aligned the SQLite engine with the d_rocket 2.7.0 runtime and release
+  constraints.
+* Preserved SQLite-focused LINQ, ORM, migration review and CLI contracts.
+
+### Added
+
+* Added parameterized `SqliteQueryProvider.explainQuery` and
+  `SqliteQueryPlanStep` for SQLite execution-plan inspection.
+* Added `migration explain --db <path> --sql <SELECT> [--bind value]` with an
+  explicit review warning for scans, indexes and joins.
+
 ## [2.6.1] — 2026-11-22
 
 ### Documentation

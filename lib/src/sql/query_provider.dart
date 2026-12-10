@@ -18,6 +18,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'encryption_config.dart';
 import 'sqlite_query.dart';
+import 'sqlite_query_plan_step.dart';
 
 ///: a generic database exception. Wraps any
 /// error raised by the underlying sqlite3 binding (and
@@ -256,6 +257,28 @@ class SqliteQueryProvider
       throw ArgumentError.value(query, 'query', 'Expected a SELECT query');
     }
     return selectWithBinds(query.sql, query.binds);
+  }
+
+  /// Returns SQLite's execution plan for a validated SELECT query.
+  ///
+  /// This is intentionally exposed by the SQLite provider rather than the
+  /// engine-agnostic LINQ API: query-plan terminology and `EXPLAIN QUERY
+  /// PLAN` are SQLite-specific. Bind parameters are preserved and never
+  /// interpolated into the SQL string.
+  List<SqliteQueryPlanStep> explainQuery(SqliteQuery query) {
+    if (!query.expectsRows) {
+      throw ArgumentError.value(query, 'query', 'Expected a SELECT query');
+    }
+    final String sql = query.sql.trimRight().endsWith(';')
+        ? query.sql.trimRight().substring(0, query.sql.trimRight().length - 1)
+        : query.sql;
+    final List<Row> rows = selectWithBinds(
+      'EXPLAIN QUERY PLAN $sql',
+      query.binds,
+    );
+    return rows
+        .map((Row row) => SqliteQueryPlanStep.fromRow(row))
+        .toList(growable: false);
   }
 
   /// Legacy sync API (pre-). Use [selectAsync] in

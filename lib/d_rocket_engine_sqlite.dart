@@ -79,6 +79,7 @@ export 'src/cli/migration_diagnostic_file.dart';
 export 'src/sql/key_provider.dart';
 export 'src/sql/query_provider.dart';
 export 'src/sql/sqlite_query.dart';
+export 'src/sql/sqlite_query_plan_step.dart';
 export 'src/sql/sqlite_companion.dart';
 export 'src/sql/sqlite_value_converter.dart';
 export 'src/sql/sqlite_value_converters.dart';

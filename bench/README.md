@@ -1,4 +1,4 @@
-# d_rocket 2.1.0 — Benchmark suite
+# d_rocket 2.7.0 — Benchmark suite
 
 Standalone benchmark scripts for the d_rocket ecosystem.
 Not part of the test suite (the CI does not run these by
@@ -62,7 +62,7 @@ network latency must be measured separately against the application's backend.
 
 ## Not covered by the default benchmark
 
-* **Cross-engine comparison** — SQLite vs Postgres vs libsql_wasm.
+* **Cross-engine comparison** — SQLite vs Postgres vs IndexedDB web.
   This requires running the bench in three different
   processes; we'll use a small `compare_engines.dart`
   script that runs all three and diffs the output.

@@ -1,7 +1,7 @@
 /// `d_rocket_engine_sqlite:migration` CLI:
 ///
 /// The runtime half of the d_rocket migration CLI. Handles
-/// the three subcommands that need a real SQLite engine:
+/// the four subcommands that need a real SQLite engine:
 ///
 /// ```bash
 /// # Print the current schema version of a DB
@@ -15,6 +15,10 @@
 ///
 /// # Roll back the most recently applied migration
 /// dart run d_rocket_engine_sqlite:migration rollback --db app.db
+///
+/// # Inspect a query plan (review before shipping)
+/// dart run d_rocket_engine_sqlite:migration explain --db app.db \
+///   --sql "SELECT * FROM users WHERE id = ?" --bind 7
 /// ```
 ///
 /// The scaffolder half (`add` / `list` / `doctor`) lives in
@@ -46,18 +50,24 @@ class _Flags {
     this.target,
     this.diagnosticsFile,
     this.migrationsFile,
+    this.sql,
+    this.binds = const <String>[],
   });
 
   final String? dbPath;
   final int? target;
   final String? diagnosticsFile;
   final String? migrationsFile;
+  final String? sql;
+  final List<String> binds;
 
   static _Flags parse(List<String> args) {
     String? db;
     int? target;
     String? diagnosticsFile;
     String? migrationsFile;
+    String? sql;
+    final List<String> binds = <String>[];
     for (var i = 0; i < args.length; i++) {
       final arg = args[i];
       if (arg == '--db' && i + 1 < args.length) {
@@ -68,6 +78,10 @@ class _Flags {
         diagnosticsFile = args[++i];
       } else if (arg == '--migrations' && i + 1 < args.length) {
         migrationsFile = args[++i];
+      } else if (arg == '--sql' && i + 1 < args.length) {
+        sql = args[++i];
+      } else if (arg == '--bind' && i + 1 < args.length) {
+        binds.add(args[++i]);
       }
     }
     return _Flags(
@@ -75,6 +89,8 @@ class _Flags {
       target: target,
       diagnosticsFile: diagnosticsFile,
       migrationsFile: migrationsFile,
+      sql: sql,
+      binds: binds,
     );
   }
 }
@@ -91,6 +107,15 @@ class _RawSqliteRunner {
 
   Future<List<AppliedMigration>> applied() async {
     return _buildRunner().appliedAsync();
+  }
+
+  Future<List<SqliteQueryPlanStep>> explain(
+    String sql,
+    List<Object?> binds,
+  ) async {
+    return _provider.explainQuery(
+      SqliteQuery.select(sql, binds: binds),
+    );
   }
 
   /// Applies the `exec` callback as a single
@@ -135,6 +160,17 @@ class _RawSqliteRunner {
   Future<void> close() async {
     await _provider.disposeAsync();
   }
+}
+
+Object? _parseBind(String value) {
+  final int? integer = int.tryParse(value);
+  if (integer != null) return integer;
+  final double? decimal = double.tryParse(value);
+  if (decimal != null) return decimal;
+  if (value == 'null') return null;
+  if (value == 'true') return 1;
+  if (value == 'false') return 0;
+  return value;
 }
 
 Future<int> _runStatus(_Flags f) async {
@@ -275,6 +311,56 @@ Future<int> _runRollback(_Flags f) async {
   return 0;
 }
 
+Future<int> _runExplain(_Flags f) async {
+  if (f.dbPath == null || f.sql == null || f.sql!.trim().isEmpty) {
+    stderr.writeln('Error: explain requires --db <path> and --sql <SELECT>');
+    return 2;
+  }
+  final started = DateTime.now();
+  final sink = f.diagnosticsFile == null
+      ? null
+      : MigrationDiagnosticFile(f.diagnosticsFile!);
+  final runner = _RawSqliteRunner(f.dbPath!);
+  try {
+    final List<SqliteQueryPlanStep> plan = await runner.explain(
+      f.sql!,
+      f.binds.map(_parseBind).toList(growable: false),
+    );
+    stdout.writeln('SQLite query plan:');
+    for (final SqliteQueryPlanStep step in plan) {
+      stdout.writeln('  ${step.detail}');
+    }
+    stderr.writeln(
+      '⚠️  Review this plan before release. Full table scans (`SCAN`), '
+      'missing indexes and unexpectedly large joins deserve attention.',
+    );
+    sink?.record(
+      operation: 'cli.explain',
+      startedAt: started,
+      duration: DateTime.now().difference(started),
+      success: true,
+      metadata: <String, Object?>{
+        'db': f.dbPath,
+        'sql': f.sql,
+        'stepCount': plan.length,
+      },
+    );
+    return 0;
+  } catch (error) {
+    sink?.record(
+      operation: 'cli.explain',
+      startedAt: started,
+      duration: DateTime.now().difference(started),
+      success: false,
+      error: error,
+      metadata: <String, Object?>{'db': f.dbPath, 'sql': f.sql},
+    );
+    rethrow;
+  } finally {
+    await runner.close();
+  }
+}
+
 Future<int> _runMigrationWorker(_Flags f, String operation) async {
   final String migrationsPath = f.migrationsFile!;
   final File migrationsFile = File(migrationsPath);
@@ -352,6 +438,10 @@ Future<int> main(List<String> args) async {
       '  rollback --db <path> [--migrations <dart_file>] '
       '[--diagnostics-file <path>]',
     );
+    stdout.writeln(
+      '  explain  --db <path> --sql <SELECT> [--bind value] '
+      '[--diagnostics-file <path>]',
+    );
     stdout.writeln('');
     stdout
         .writeln('Scaffolder subcommands (`add` / `list` / `doctor`) live in');
@@ -370,9 +460,11 @@ Future<int> main(List<String> args) async {
       return _runMigrate(flags);
     case 'rollback':
       return _runRollback(flags);
+    case 'explain':
+      return _runExplain(flags);
     default:
       stderr.writeln('Error: unknown subcommand "$subcommand"');
-      stderr.writeln('Valid: status, run, rollback');
+      stderr.writeln('Valid: status, run, rollback, explain');
       return 2;
   }
 }

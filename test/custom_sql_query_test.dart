@@ -31,4 +31,24 @@ void main() {
     expect(rows.single['name'], 'Ada');
     provider.dispose();
   });
+
+  test('provider exposes a parameterized SQLite query plan', () {
+    final SqliteQueryProvider provider = SqliteQueryProvider.inMemory();
+    provider.execute('CREATE TABLE users (id INTEGER, name TEXT)');
+    provider.execute('CREATE INDEX users_id ON users (id)');
+
+    final List<SqliteQueryPlanStep> plan = provider.explainQuery(
+      SqliteQuery.select(
+        'SELECT name FROM users WHERE id = ?;',
+        binds: <Object?>[7],
+      ),
+    );
+
+    expect(plan, isNotEmpty);
+    expect(plan.single.detail, contains('users'));
+    expect(
+        () => provider.explainQuery(SqliteQuery.execute('DELETE FROM users')),
+        throwsArgumentError);
+    provider.dispose();
+  });
 }

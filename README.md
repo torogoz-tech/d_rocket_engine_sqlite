@@ -4,7 +4,7 @@
   <img src="assets/banner.png" alt="d_rocket_engine_sqlite banner" width="100%">
 </p>
 
-> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 2.6.1.**
+> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 2.7.0.**
 > Register once at app startup; the `Db` / `DbContext` /
 > `DbSet` / LINQ-SQL `Queryable` / auto-migrations
 > stack lights up. If you only need serialization,
@@ -15,8 +15,8 @@
 
 `d_rocket` is a single framework for the data layer
 of a Dart/Flutter app. The core package (`d_rocket`)
-ships the six layers (serialization, REST, LINQ,
-ORM, sync, realtime), but the ORM layer needs a
+ships the seven layers (serialization, REST, LINQ,
+ORM, sync, realtime and forms), but the ORM layer needs a
 database engine to talk to. Before 2.0 the SQLite
 engine was bundled inside `d_rocket`, which meant
 **every** consumer of `d_rocket` paid for the
@@ -30,13 +30,13 @@ Consumers opt in:
 ```yaml
 # pubspec.yaml
 dependencies:
-  d_rocket: ^2.6.1
+  d_rocket: ^2.7.0
 
   # Only add this if you use Db / DbContext / DbSet /
   # auto-migrations. Without it (or another
   # d_rocket_engine_* engine), Db.open throws a
   # clear "no engine registered" error.
-  d_rocket_engine_sqlite: ^2.6.1
+  d_rocket_engine_sqlite: ^2.7.0
 ```
 
 ```dart
@@ -45,7 +45,7 @@ import 'package:d_rocket_engine_sqlite/d_rocket_engine_sqlite.dart';
 
 void main() async {
   // Required: register the SQLite engine once.
-  dRocketSqlite.register();
+  dRocketSqlite();
   initializeD();
   final db = await Db.open(path: 'app.db', ...);
 }
@@ -81,7 +81,7 @@ void main() async {
 - Provides `SqliteMigrationReview` so destructive schema changes are reported
   for explicit review instead of being treated like safe additions.
 
-## The 2.0.0 native binding strategy
+## Native binding strategy
 
 > **Important: this engine depends on
 > `package:sqlite3` (Simon Binder) as a transitive
@@ -126,15 +126,14 @@ TL;DR:
 - **Web support.** The `sqlite3` package is a
   `dart:ffi` binding; it does not compile to JS
   / WASM. Web support requires a different engine
-  (`d_rocket_engine_libsql_wasm`, planned for
-  the 2.0 release).
+  (`d_rocket_engine_web` for IndexedDB browser support).
 
 ## How it works
 
 ```
 your app
   ↓ Db.open(path: 'app.db', ...)
-d_rocket_engine_sqlite (2.0.0)
+  d_rocket_engine_sqlite (2.7.0)
   ↓ Db()  →  d_rocket EngineRegistry.findOrThrow() → SqliteEngine
   ↓ SqliteQueryProvider.file(path, password: ..., config: ...)
   ↓ LINQ: Queryable<T> + translator.dart (SQL → SQL fragments)
@@ -147,7 +146,7 @@ The engine is the only piece that talks to the
 native lib. Every other layer talks to the engine
 through `AsyncQueryProvider` (the d_rocket
 abstraction) and `DbEngine` (the engine registry
-contract). If you want a Postgres or libsql_wasm
+contract). If you want a Postgres or web
 engine, you can write one that implements
 `DbEngine` + `AsyncQueryProvider` + a
 `Queryable<T>` for the dialect, register it via
@@ -180,14 +179,39 @@ is plain SQLite (not SQLCipher), `Db.open` throws
 a `DatabaseException` at open time with a clear
 message ("the underlying engine is not SQLCipher").
 
-## Status (2026-06-17)
+## Query-plan review
+
+SQLite query plans are available without interpolating bind values:
+
+```dart
+final plan = provider.explainQuery(
+  SqliteQuery.select(
+    'SELECT name FROM users WHERE id = ?',
+    binds: <Object?>[7],
+  ),
+);
+```
+
+For command-line review, use:
+
+```bash
+dart run d_rocket_engine_sqlite:migration explain \
+  --db app.db \
+  --sql "SELECT name FROM users WHERE id = ?" \
+  --bind 7
+```
+
+The command is advisory. Review full scans, missing indexes and unexpectedly
+large joins before shipping; it never rewrites SQL or applies migrations.
+
+## Status (2026-12-09)
 
 | | |
 |---|---|
-| Latest release | 2.0.0 (paired with d_rocket 2.0.0) |
+| Latest release | 2.7.0 (paired with d_rocket 2.7.0) |
 | pana | (scored by pub.dev on first publish) |
-| Tests | 283 across 27 files (1 skip when no SQLCipher) |
-| Lockstep | follows d_rocket 2.0.0 |
+| Tests | 296 passing, 1 skip when no SQLCipher |
+| Lockstep | follows d_rocket 2.7.0 |
 
 ## License
 
