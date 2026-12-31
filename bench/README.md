@@ -1,4 +1,4 @@
-# d_rocket 2.7.0 — Benchmark suite
+# d_rocket 3.0.0 — SQLite benchmark suite
 
 Standalone benchmark scripts for the d_rocket ecosystem.
 Not part of the test suite (the CI does not run these by

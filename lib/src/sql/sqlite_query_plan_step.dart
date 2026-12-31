@@ -23,4 +23,14 @@ class SqliteQueryPlanStep {
 
   bool get usesFullTableScan => detail.startsWith('SCAN ');
   bool get usesIndex => detail.contains('USING INDEX');
+
+  /// Stable, transport-safe representation for diagnostics and DevTools.
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'parent': parent,
+        'notUsed': notUsed,
+        'detail': detail,
+        'usesFullTableScan': usesFullTableScan,
+        'usesIndex': usesIndex,
+      };
 }

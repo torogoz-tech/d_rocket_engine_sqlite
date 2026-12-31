@@ -44,11 +44,21 @@ void main() {
           'INSERT INTO parity_users (name, age, active) VALUES '
           '(?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?)',
           <Object?>[
-            'Alice', 30, 1,
-            'Bob', 17, 1,
-            'Carol', 25, 0,
-            'Dave', 45, 1,
-            'Eve', 12, 1,
+            'Alice',
+            30,
+            1,
+            'Bob',
+            17,
+            1,
+            'Carol',
+            25,
+            0,
+            'Dave',
+            45,
+            1,
+            'Eve',
+            12,
+            1,
           ],
         );
 
@@ -59,12 +69,10 @@ void main() {
           [18, 1],
         );
         expect(rows, hasLength(2));
-        final names = rows
-            .map((r) => (r as Map<String, Object?>)['name'])
-            .toList();
+        final names =
+            rows.map((r) => (r as Map<String, Object?>)['name']).toList();
         expect(names, ['Alice', 'Dave'],
-            reason:
-                'SQLite must return the same names as Postgres for '
+            reason: 'SQLite must return the same names as Postgres for '
                 'the same query');
       } finally {
         await db.close();
@@ -113,12 +121,10 @@ void main() {
           ['alice', 0],
         );
         expect(rows, hasLength(1));
-        final names = rows
-            .map((r) => (r as Map<String, Object?>)['name'])
-            .toList();
+        final names =
+            rows.map((r) => (r as Map<String, Object?>)['name']).toList();
         expect(names, ['alice (lowercase)'],
-            reason:
-                'INSTR is case-sensitive (matches the in-memory '
+            reason: 'INSTR is case-sensitive (matches the in-memory '
                 'String.contains semantics and the Postgres STRPOS '
                 'behaviour)');
       } finally {
@@ -149,9 +155,8 @@ void main() {
           [3, 5],
         );
         expect(rows, hasLength(3));
-        final values = rows
-            .map((r) => (r as Map<String, Object?>)['n'])
-            .toList();
+        final values =
+            rows.map((r) => (r as Map<String, Object?>)['n']).toList();
         expect(values, [50, 60, 70]);
       } finally {
         await db.close();
@@ -185,8 +190,7 @@ void main() {
           'SELECT COUNT(*) AS c FROM parity_count WHERE active = ?',
           [0],
         );
-        expect(
-            (inactiveRows.first as Map<String, Object?>)['c'], 2);
+        expect((inactiveRows.first as Map<String, Object?>)['c'], 2);
       } finally {
         await db.close();
       }
@@ -216,10 +220,7 @@ void main() {
           'SELECT name FROM parity_iud ORDER BY name',
         );
         expect(rows, hasLength(2));
-        expect(
-            rows
-                .map((r) => (r as Map<String, Object?>)['name'])
-                .toList(),
+        expect(rows.map((r) => (r as Map<String, Object?>)['name']).toList(),
             ['Alice', 'Bob']);
 
         await db.provider.executeAsync(
@@ -229,9 +230,7 @@ void main() {
         final afterUpdate = await db.provider.selectAsync(
           'SELECT name FROM parity_iud ORDER BY name',
         );
-        expect(
-            (afterUpdate.first as Map<String, Object?>)['name'],
-            'Alicia');
+        expect((afterUpdate.first as Map<String, Object?>)['name'], 'Alicia');
 
         await db.provider.executeAsync(
           'DELETE FROM parity_iud WHERE name = ?',
@@ -255,17 +254,17 @@ void main() {
             'DROP TABLE IF EXISTS parity_tx; CREATE TABLE parity_tx (n INT)');
         await db.provider.beginTransactionAsync();
         try {
-          await db.provider.executeAsync(
-              'INSERT INTO parity_tx (n) VALUES (?)', [1]);
-          await db.provider.executeAsync(
-              'INSERT INTO parity_tx (n) VALUES (?)', [2]);
+          await db.provider
+              .executeAsync('INSERT INTO parity_tx (n) VALUES (?)', [1]);
+          await db.provider
+              .executeAsync('INSERT INTO parity_tx (n) VALUES (?)', [2]);
           await db.provider.commitAsync();
         } catch (e) {
           await db.provider.rollbackAsync();
           rethrow;
         }
-        final rows = await db.provider.selectAsync(
-            'SELECT n FROM parity_tx ORDER BY n');
+        final rows =
+            await db.provider.selectAsync('SELECT n FROM parity_tx ORDER BY n');
         expect(rows, hasLength(2));
       } finally {
         await db.close();

@@ -5,14 +5,14 @@
 /// - `count_` (SQL-side)
 /// - `sum_(selector)`, `average_(selector)`, `min_(selector)`,
 /// `max_(selector)`
-/// - `aggregate_<TResult>` (unsupported on SQL)
+/// - `aggregate_<TResult>` over the materialized SQL pipeline
 library;
 
 import 'package:d_rocket_engine_sqlite/d_rocket_engine_sqlite.dart';
 // (sqlite3 import removed in — use Map<String, Object?>)
 import 'package:test/test.dart';
 
-class _User {
+class _User implements RecordLike {
   _User({required this.id, required this.name, required this.age});
   final int id;
   final String name;
@@ -28,6 +28,14 @@ class _User {
   int get hashCode => Object.hash(id, name, age);
   @override
   String toString() => '_User(id: $id, name: "$name", age: $age)';
+
+  @override
+  Object? readField(String fieldName) => switch (fieldName) {
+        'id' => id,
+        'name' => name,
+        'age' => age,
+        _ => null,
+      };
 }
 
 _User _userReader(Map<String, Object?> row) => _User(
@@ -552,22 +560,26 @@ void main() {
     });
   });
 
-  group('aggregate_ — unsupported on SQL', () {
-    test('throws UnsupportedError', () {
+  group('aggregate_ — SQL pipeline fold', () {
+    test('folds rows after SQL materialization', () {
       final q = Queryable<_User>(
         provider: provider,
         table: 'users',
         reader: _userReader,
       );
       expect(
-        () => q.aggregate_<String>(
+        q.aggregate_<String>(
           seed: '',
           func: Expr.lambda(
             [Expr.param('acc'), Expr.param('u')],
-            Expr.const_('x'),
+            Expr.binary(
+              '+',
+              Expr.param('acc'),
+              Expr.member(Expr.param('u'), 'name'),
+            ),
           ),
         ),
-        throwsUnsupportedError,
+        'AliceBobCarolDaveEve',
       );
     });
   });

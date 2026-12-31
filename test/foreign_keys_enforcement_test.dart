@@ -21,14 +21,11 @@ void main() {
   setUp(dRocketSqlite);
   tearDown(EngineRegistry.resetForTest);
   group('PRAGMA foreign_keys = ON — enforcement', () {
-    test(
-        'SqliteQueryProvider.inMemory() sets foreign_keys = ON',
-        () {
-      final SqliteQueryProvider p =
-          SqliteQueryProvider.inMemory();
+    test('SqliteQueryProvider.inMemory() sets foreign_keys = ON', () {
+      final SqliteQueryProvider p = SqliteQueryProvider.inMemory();
       try {
-        final List<Map<String, Object?>> r = p.database
-            .select('PRAGMA foreign_keys');
+        final List<Map<String, Object?>> r =
+            p.database.select('PRAGMA foreign_keys');
         expect(r, hasLength(1));
         // PRAGMA foreign_keys returns 0 (off) or 1
         // (on). d_rocket sets it to 1 on every open.
@@ -38,8 +35,7 @@ void main() {
       }
     });
 
-    test(
-        'SqliteQueryProvider.file() sets foreign_keys = ON after a clean open',
+    test('SqliteQueryProvider.file() sets foreign_keys = ON after a clean open',
         () {
       // Use a temp file because we need a real
       // on-disk DB to test the file() factory.
@@ -48,11 +44,10 @@ void main() {
       try {
         // Open with the file factory and immediately
         // close to drop the connection.
-        final SqliteQueryProvider p =
-            SqliteQueryProvider.file(tmp);
+        final SqliteQueryProvider p = SqliteQueryProvider.file(tmp);
         try {
-          final List<Map<String, Object?>> r = p.database
-              .select('PRAGMA foreign_keys');
+          final List<Map<String, Object?>> r =
+              p.database.select('PRAGMA foreign_keys');
           expect(r.first.values.first, 1);
         } finally {
           p.dispose();
@@ -63,8 +58,7 @@ void main() {
       }
     });
 
-    test(
-        'INSERT with a dangling FK raises SqliteException (FK enforcement on)',
+    test('INSERT with a dangling FK raises SqliteException (FK enforcement on)',
         () {
       // The whole point of this test: prove that
       // the PRAGMA is actually doing its job. If
@@ -72,8 +66,7 @@ void main() {
       // silently pass (the insert would succeed
       // and leave the table in an inconsistent
       // state).
-      final SqliteQueryProvider p =
-          SqliteQueryProvider.inMemory();
+      final SqliteQueryProvider p = SqliteQueryProvider.inMemory();
       try {
         p.database.execute('''
           CREATE TABLE authors (
@@ -108,9 +101,7 @@ void main() {
       }
     });
 
-    test(
-        'Db.inMemory() also enables FK enforcement (end-to-end)',
-        () async {
+    test('Db.inMemory() also enables FK enforcement (end-to-end)', () async {
       // This is the "consumer-facing" path: the
       // user just calls Db.inMemory() and expects
       // FKs to work without any extra setup.

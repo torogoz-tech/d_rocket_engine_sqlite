@@ -43,6 +43,7 @@ void main() {
         binds: <Object?>[7],
       ),
     );
+    expect(plan.single.toJson()['detail'], contains('INDEX'));
 
     expect(plan, isNotEmpty);
     expect(plan.single.detail, contains('users'));

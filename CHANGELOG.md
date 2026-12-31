@@ -8,9 +8,34 @@ documented in this file. Versions follow
 `d_rocket_engine_sqlite` release with the same
 version number.
 
-## [Unreleased]
+## [3.0.0]
 
-Future changes will be listed here.
+* Removed the unnecessary direct Flutter SDK dependency from the SQLite
+  runtime. Flutter-specific secure-storage integrations remain optional.
+
+### Verification scope
+
+* The SQLite engine tests and query-plan/migration checks cover the supported
+  runtime contract. SQLCipher and the complete platform matrix are
+  environment-specific validation boundaries.
+
+### Added
+
+* Added `selectMapped` and `selectMappedAsync` for typed projections from
+  advanced parameterized SQLite queries such as CTEs, windows, FTS, views and
+  triggers.
+* SQLite query composition now preserves projected values through grouping,
+  joins and `selectMany`, and supports aggregate folds after a typed query
+  projection.
+* Added typed SQLite schema inspection for catalog objects, tables, columns,
+  indexes and foreign keys.
+* Added atomic `executeBatch` with rollback on the first failed command.
+* Added regression coverage for CTEs, window functions, views, triggers and
+  FTS5 through parameterized `SqliteQuery` contracts.
+* Added optional `IdentitySessionManager` integration to `Db.open` and
+  `Db.inMemory`. When configured, logout clears the persistent sync queue and
+  closing the database unregisters the lifecycle handler. Existing callers
+  without `identity` keep the previous explicit-cleanup behavior.
 
 ## [2.7.0] — 2026-12-09
 
@@ -47,7 +72,7 @@ Future changes will be listed here.
   caller-owned SQLite providers; the default single-connection queue remains
   unchanged.
 
-## [2.1.0] — Unreleased
+## [2.1.0]
 
 ### Added
 

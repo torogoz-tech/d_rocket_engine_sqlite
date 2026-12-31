@@ -627,7 +627,7 @@ void main() {
   // ─── Error cases for chaining ──────────────────────────────────────
 
   group('Combinability checks', () {
-    test('groupBy_ after select_ throws', () {
+    test('groupBy_ after select_ uses the projected values', () {
       final q = Queryable<_User>(
         provider: provider,
         table: 'users',
@@ -638,18 +638,28 @@ void main() {
           Expr.member(Expr.param('u'), 'name'),
         ),
       );
+      final groups = q
+          .groupBy_<int>(
+            keySelector: Expr.lambda(
+              [Expr.param('g')],
+              Expr.member(Expr.param('g'), 'length'),
+            ),
+          )
+          .toList_();
+      expect(groups, hasLength(3));
+      expect(groups.map((group) => group.key), containsAll(<int>[3, 4, 5]));
       expect(
-        () => q.groupBy_<int>(
-          keySelector: Expr.lambda(
-            [Expr.param('g')],
-            Expr.const_(1),
-          ),
-        ),
-        throwsStateError,
-      );
+          groups.expand((group) => group),
+          containsAll(<String>[
+            'Bob',
+            'Alice',
+            'Carol',
+            'Dave',
+            'Eve',
+          ]));
     });
 
-    test('join_ after select_ throws', () {
+    test('join_ after select_ uses the projected values', () {
       final q = Queryable<_User>(
         provider: provider,
         table: 'users',
@@ -660,28 +670,19 @@ void main() {
           Expr.member(Expr.param('u'), 'name'),
         ),
       );
-      expect(
-        () => q.join_<_Post, int, String>(
-          inner: Queryable<_Post>(
-            provider: provider,
-            table: 'posts',
-            reader: _postReader,
-          ),
-          outerKeySelector: Expr.lambda(
-            [Expr.param('o')],
-            Expr.member(Expr.param('o'), 'name'),
-          ),
-          innerKeySelector: Expr.lambda(
-            [Expr.param('i')],
-            Expr.member(Expr.param('i'), 'userId'),
-          ),
-          resultSelector: Expr.lambda(
-            [Expr.param('o'), Expr.param('i')],
-            Expr.const_('x'),
-          ),
-        ),
-        throwsStateError,
-      );
+      final result = q
+          .join_<String, int, String>(
+            inner: Queryable<String>(
+              provider: provider,
+              table: 'users',
+              reader: (Map<String, Object?> row) => row['name']! as String,
+            ),
+            outerKeySelector: (String value) => value.length,
+            innerKeySelector: (String value) => value.length,
+            resultSelector: (String outer, String inner) => '$outer:$inner',
+          )
+          .toList_();
+      expect(result, hasLength(9));
     });
   });
 }

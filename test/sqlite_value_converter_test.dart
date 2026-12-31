@@ -41,4 +41,3 @@ void main() {
     expect(query.binds.single, isNull);
   });
 }
-

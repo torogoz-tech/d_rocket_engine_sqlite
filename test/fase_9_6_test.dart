@@ -451,10 +451,12 @@ void main() {
         table: 'users',
         reader: _userReader,
         asyncProvider: provider,
-      ).orderBy_(Expr.lambda(
-        [Expr.param('u')],
-        Expr.member(Expr.param('u'), 'id'),
-      )).reverse_();
+      )
+          .orderBy_(Expr.lambda(
+            [Expr.param('u')],
+            Expr.member(Expr.param('u'), 'id'),
+          ))
+          .reverse_();
       final List<_User> users = await q.toListAsync_();
       // Insertion order: (30), Maria(25), (28), Jose(35).
       // orderBy_(id) ASC + reverse_() = orderBy_(id) DESC.

@@ -59,7 +59,8 @@ void main() {
       p.dispose();
     });
 
-    test('SqliteQueryProvider.inMemory accepts password parameter '
+    test(
+        'SqliteQueryProvider.inMemory accepts password parameter '
         '(compile check)', () {
       final SqliteQueryProvider p = SqliteQueryProvider.inMemory(
         password: 'compile-check',
@@ -99,13 +100,13 @@ void main() {
       await db.close();
     });
 
-    test('back-compat: opening without a password still works (Db.open + '
+    test(
+        'back-compat: opening without a password still works (Db.open + '
         'Db.inMemory)', () async {
       final Db db1 = await Db.inMemory();
       await db1.close();
 
-      final String tmp =
-          '${Directory.systemTemp.path}/d_rocket_backcompat.db';
+      final String tmp = '${Directory.systemTemp.path}/d_rocket_backcompat.db';
       try {
         final Db db2 = await Db.open(path: tmp);
         await db2.close();
@@ -146,8 +147,8 @@ void main() {
       // Reopen with the same password: the row must be there.
       Db second = await Db.open(path: dbPath, password: password);
       try {
-        final List<Object?> rows = await second.provider
-            .selectAsync('SELECT n FROM t ORDER BY id');
+        final List<Object?> rows =
+            await second.provider.selectAsync('SELECT n FROM t ORDER BY id');
         expect(rows, hasLength(1));
         expect((rows.first as Map<String, Object?>)['n'], 'hello');
       } finally {

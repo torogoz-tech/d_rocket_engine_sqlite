@@ -1,4 +1,4 @@
-/// The SQLite engine for d_rocket 2.0.
+/// The SQLite engine for d_rocket 3.0.
 ///
 /// Implements d_rocket's [DbEngine] contract
 /// using `package:sqlite3` as the native binding.
@@ -40,16 +40,15 @@ class SqliteEngine implements DbEngine {
     String? password,
     Object? encryptionConfig,
   }) async {
-    final EncryptionConfig? sqliteConfig =
-        encryptionConfig is EncryptionConfig
-            ? encryptionConfig
-            : (encryptionConfig == null
-                ? null
-                : throw DatabaseException(
-                    'the encryptionConfig passed to the SQLite engine '
-                    'is not an instance of EncryptionConfig',
-                    cause: encryptionConfig,
-                  ));
+    final EncryptionConfig? sqliteConfig = encryptionConfig is EncryptionConfig
+        ? encryptionConfig
+        : (encryptionConfig == null
+            ? null
+            : throw DatabaseException(
+                'the encryptionConfig passed to the SQLite engine '
+                'is not an instance of EncryptionConfig',
+                cause: encryptionConfig,
+              ));
     final String? resolvedPath = path;
     if (resolvedPath == null || resolvedPath == ':memory:') {
       return SqliteQueryProvider.inMemory(

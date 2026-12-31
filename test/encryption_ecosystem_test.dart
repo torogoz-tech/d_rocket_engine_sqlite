@@ -76,7 +76,16 @@ void main() {
     });
 
     test('validate() accepts every documented power-of-two pageSize', () {
-      for (final int size in <int>[512, 1024, 2048, 4096, 8192, 16384, 32768, 65536]) {
+      for (final int size in <int>[
+        512,
+        1024,
+        2048,
+        4096,
+        8192,
+        16384,
+        32768,
+        65536
+      ]) {
         expect(
           () => EncryptionConfig(pageSize: size).validate(),
           returnsNormally,
@@ -140,8 +149,7 @@ void main() {
       await db.close();
     });
 
-    test('Db.open rejects password + keyProvider (mutual exclusion)',
-        () async {
+    test('Db.open rejects password + keyProvider (mutual exclusion)', () async {
       await expectLater(
         () => Db.inMemory(
           password: 'literal',
@@ -337,8 +345,7 @@ void main() {
       }
     });
 
-    test('password DB reports encrypted=true and keySource=password',
-        () async {
+    test('password DB reports encrypted=true and keySource=password', () async {
       final Db db = await Db.inMemory(password: 'k');
       try {
         final Map<String, Object?> d = db.diagnostics();
@@ -421,8 +428,7 @@ void main() {
   });
 
   group('isSqlCipherAvailable()', () {
-    test('returns false on a host without libsqlcipher (and caches it)',
-        () {
+    test('returns false on a host without libsqlcipher (and caches it)', () {
       // The result is cached for the lifetime of
       // the isolate. The dev machine has vanilla
       // SQLite, so the cached value is false; the

@@ -1,4 +1,4 @@
-/// 🚀 d_rocket_engine_sqlite — SQLite engine for d_rocket 2.0.
+/// 🚀 d_rocket_engine_sqlite — SQLite engine for d_rocket 3.0.
 ///
 /// The runtime that powers the `Db` / `DbContext` /
 /// `DbSet` / SQL `Queryable` / auto-migrations stack
@@ -16,8 +16,8 @@
 /// ```yaml
 /// # pubspec.yaml
 /// dependencies:
-///   d_rocket: ^2.1.0
-///   d_rocket_engine_sqlite: ^2.1.0
+///   d_rocket: ^3.0.0
+///   d_rocket_engine_sqlite: ^3.0.0
 /// ```
 ///
 /// ```dart
@@ -80,6 +80,12 @@ export 'src/sql/key_provider.dart';
 export 'src/sql/query_provider.dart';
 export 'src/sql/sqlite_query.dart';
 export 'src/sql/sqlite_query_plan_step.dart';
+export 'src/sql/sqlite_schema_object.dart';
+export 'src/sql/sqlite_column_info.dart';
+export 'src/sql/sqlite_index_info.dart';
+export 'src/sql/sqlite_foreign_key_info.dart';
+export 'src/sql/sqlite_table_info.dart';
+export 'src/sql/sqlite_schema_snapshot.dart';
 export 'src/sql/sqlite_companion.dart';
 export 'src/sql/sqlite_value_converter.dart';
 export 'src/sql/sqlite_value_converters.dart';

@@ -60,6 +60,7 @@ class Db {
   final String? _password;
   final KeyProvider? _keyProvider;
   final EncryptionConfig? _encryptionConfig;
+  IdentityLogoutRegistration? _identityRegistration;
 
   Db._(
     this._provider,
@@ -67,9 +68,13 @@ class Db {
     String? password,
     KeyProvider? keyProvider,
     EncryptionConfig? encryptionConfig,
+    IdentitySessionManager? identity,
   })  : _password = password,
         _keyProvider = keyProvider,
-        _encryptionConfig = encryptionConfig;
+        _encryptionConfig = encryptionConfig {
+    _identityRegistration =
+        identity?.registerLogoutHandler(clearPendingSyncChanges);
+  }
 
   /// Whether the connection is still alive. `false`
   /// after [close] has been called. Useful for
@@ -161,6 +166,7 @@ class Db {
     Future<void> Function(Db db)? onCreate,
     List<EntityMeta> entityMetas = const <EntityMeta>[],
     bool autoMigrate = false,
+    IdentitySessionManager? identity,
     //: [engine] (a [DbEngine]) is the
     // explicit way to choose the engine.
     // When provided, the [EngineRegistry]
@@ -188,6 +194,7 @@ class Db {
       autoMigrate: autoMigrate,
       keyProvider: keyProvider,
       engine: engine,
+      identity: identity,
     );
     return db;
   }
@@ -204,6 +211,7 @@ class Db {
     Future<void> Function(Db db)? onCreate,
     List<EntityMeta> entityMetas = const <EntityMeta>[],
     bool autoMigrate = false,
+    IdentitySessionManager? identity,
     DbEngine? engine,
   }) async {
     final String? resolvedPassword = await _resolveKey(
@@ -221,6 +229,7 @@ class Db {
       autoMigrate: autoMigrate,
       keyProvider: keyProvider,
       engine: engine,
+      identity: identity,
     );
     return db;
   }
@@ -251,6 +260,7 @@ class Db {
     Future<void> Function(Db db)? onCreate,
     bool autoMigrate = false,
     DbEngine? engine,
+    IdentitySessionManager? identity,
   }) async {
     //: prefer the explicit engine (the
     // new path) over the registry (the
@@ -291,6 +301,7 @@ class Db {
       password: rawPassword,
       keyProvider: keyProvider,
       encryptionConfig: encryptionConfig,
+      identity: identity,
     );
     if (strategy != null) {
       await db.migrateStrategy(strategy);
@@ -366,6 +377,13 @@ class Db {
     return _ctx.pendingSyncChanges;
   }
 
+  /// Clears pending local mutations from memory and from the persistent sync
+  /// queue. Applications commonly call this from their identity logout policy.
+  Future<void> clearPendingSyncChanges() {
+    if (!isOpen) return Future<void>.value();
+    return _ctx.clearPendingSyncChangesAsync();
+  }
+
   /// Returns the underlying [SqliteQueryProvider]. Advanced
   /// use only — prefer `set<T>` for typed access.
   SqliteQueryProvider get provider => _provider;
@@ -432,8 +450,7 @@ class Db {
   /// drive the auto-migrator from a custom
   /// `Db` lifecycle.
   Future<AutoMigrationResult> runAutoMigrations() async {
-    final _SqliteRocketContext ctx =
-        _ctx as _SqliteRocketContext;
+    final _SqliteRocketContext ctx = _ctx as _SqliteRocketContext;
     if (ctx._entityMetas.isEmpty) {
       return AutoMigrationResult(
         applied: const <SchemaDiff>[],
@@ -454,8 +471,7 @@ class Db {
   /// Useful for logging, dry-runs, and CI
   /// checks.
   Future<List<SchemaDiff>> pendingSchemaDiff() async {
-    final _SqliteRocketContext ctx =
-        _ctx as _SqliteRocketContext;
+    final _SqliteRocketContext ctx = _ctx as _SqliteRocketContext;
     if (ctx._entityMetas.isEmpty) {
       return const <SchemaDiff>[];
     }
@@ -532,7 +548,11 @@ class Db {
 
   /// Closes the database. After this, all `set<T>`
   /// operations will throw.
-  Future<void> close() => _provider.disposeAsync();
+  Future<void> close() async {
+    _identityRegistration?.dispose();
+    _identityRegistration = null;
+    await _provider.disposeAsync();
+  }
 }
 
 /// Internal — a [DbContext] pre-wired to the SQLite

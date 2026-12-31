@@ -23,7 +23,6 @@ void main() {
     expect(event['category'], 'migration');
     expect(event['operation'], 'cli.status');
     expect(event['success'], isTrue);
-    expect((event['metadata'] as Map)['source'],
-        'd_rocket_engine_sqlite_cli');
+    expect((event['metadata'] as Map)['source'], 'd_rocket_engine_sqlite_cli');
   });
 }

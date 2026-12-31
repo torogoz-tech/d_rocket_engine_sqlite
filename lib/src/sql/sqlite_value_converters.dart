@@ -16,7 +16,8 @@ class SqliteValueConverters {
   /// Encodes a value when a converter for its runtime type exists.
   Object? encode(Object? value) {
     if (value == null) return null;
-    final SqliteValueConverter<Object?>? converter = _converters[value.runtimeType];
+    final SqliteValueConverter<Object?>? converter =
+        _converters[value.runtimeType];
     return converter == null ? value : converter.encode(value);
   }
 

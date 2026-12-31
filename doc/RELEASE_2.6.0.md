@@ -1,6 +1,6 @@
 # d_rocket_engine_sqlite 2.6.0 — implementation status
 
-This release candidate keeps the LINQ/ORM scope SQLite-only and adds explicit
+This release keeps the LINQ/ORM scope SQLite-only and adds explicit
 review tooling around schema changes.
 
 ## Implemented
@@ -16,5 +16,6 @@ review tooling around schema changes.
   providers. Isolate creation remains a host concern because database handles
   cannot be transferred safely by the engine package.
 
-The package has not been pushed or published. Its compatibility matrix will be
-verified after the coordinated 2.6.0 artifacts are available.
+This note records the package's compatibility matrix and validation scope for
+the 2.6.0 release line. Publication and repository state are tracked by the
+release process rather than this historical feature note.

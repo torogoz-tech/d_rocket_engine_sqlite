@@ -19,6 +19,12 @@ import 'package:sqlite3/sqlite3.dart';
 import 'encryption_config.dart';
 import 'sqlite_query.dart';
 import 'sqlite_query_plan_step.dart';
+import 'sqlite_column_info.dart';
+import 'sqlite_foreign_key_info.dart';
+import 'sqlite_index_info.dart';
+import 'sqlite_schema_object.dart';
+import 'sqlite_schema_snapshot.dart';
+import 'sqlite_table_info.dart';
 
 ///: a generic database exception. Wraps any
 /// error raised by the underlying sqlite3 binding (and
@@ -259,6 +265,19 @@ class SqliteQueryProvider
     return selectWithBinds(query.sql, query.binds);
   }
 
+  /// Executes a validated SELECT and maps every row to [T].
+  ///
+  /// This is the typed boundary for SQLite features outside the LINQ
+  /// translator, such as CTEs, window functions, FTS, views and triggers.
+  /// SQL remains parameterized in [SqliteQuery], while application code
+  /// receives a domain projection instead of carrying raw row maps onward.
+  List<T> selectMapped<T>(
+    SqliteQuery query,
+    T Function(Row row) mapper,
+  ) {
+    return selectQuery(query).map(mapper).toList(growable: false);
+  }
+
   /// Returns SQLite's execution plan for a validated SELECT query.
   ///
   /// This is intentionally exposed by the SQLite provider rather than the
@@ -279,6 +298,112 @@ class SqliteQueryProvider
     return rows
         .map((Row row) => SqliteQueryPlanStep.fromRow(row))
         .toList(growable: false);
+  }
+
+  /// Executes validated statements atomically in one transaction.
+  ///
+  /// If any statement fails, all preceding statements are rolled back and the
+  /// original error is rethrown. Each query must be a command query; SELECTs
+  /// belong in [selectQuery].
+  void executeBatch(Iterable<SqliteQuery> queries) {
+    final List<SqliteQuery> batch = List<SqliteQuery>.of(queries);
+    if (batch.any((SqliteQuery query) => query.expectsRows)) {
+      throw ArgumentError.value(
+        queries,
+        'queries',
+        'executeBatch accepts command queries only',
+      );
+    }
+    if (batch.isEmpty) return;
+    execute('BEGIN');
+    try {
+      for (final SqliteQuery query in batch) {
+        executeQuery(query);
+      }
+      execute('COMMIT');
+    } on Object {
+      try {
+        execute('ROLLBACK');
+      } on Object {
+        // Preserve the original batch failure.
+      }
+      rethrow;
+    }
+  }
+
+  /// Returns tables, columns, indexes, foreign keys, views and triggers.
+  SqliteSchemaSnapshot inspectSchema() {
+    final List<Row> objectRows = selectWithBinds(
+      'SELECT type, name, sql FROM sqlite_master '
+      "WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
+      const <Object?>[],
+    );
+    final List<SqliteSchemaObject> objects = objectRows
+        .map((Row row) => SqliteSchemaObject(
+              name: row['name']! as String,
+              type: row['type']! as String,
+              sql: row['sql'] as String?,
+            ))
+        .toList(growable: false);
+    final List<SqliteTableInfo> tables = objects
+        .where((SqliteSchemaObject object) => object.type == 'table')
+        .map((SqliteSchemaObject object) => _inspectTable(object.name))
+        .toList(growable: false);
+    return SqliteSchemaSnapshot(objects: objects, tables: tables);
+  }
+
+  SqliteTableInfo _inspectTable(String table) {
+    final String identifier = _quoteIdentifier(table);
+    final List<Row> columnRows = select('PRAGMA table_info($identifier)');
+    final List<SqliteColumnInfo> columns = columnRows
+        .map((Row row) => SqliteColumnInfo(
+              name: row['name']! as String,
+              type: row['type'] as String? ?? '',
+              notNull: (row['notnull']! as int) != 0,
+              primaryKeyPosition: row['pk']! as int,
+              defaultValue: row['dflt_value'],
+            ))
+        .toList(growable: false);
+    final List<Row> indexRows = select('PRAGMA index_list($identifier)');
+    final List<SqliteIndexInfo> indexes = indexRows.map((Row row) {
+      final String indexName = row['name']! as String;
+      final List<Row> indexColumns = select(
+        'PRAGMA index_info(${_quoteIdentifier(indexName)})',
+      );
+      return SqliteIndexInfo(
+        name: indexName,
+        unique: (row['unique']! as int) != 0,
+        origin: row['origin'] as String? ?? '',
+        columns: indexColumns
+            .map((Row column) => column['name']! as String)
+            .toList(growable: false),
+      );
+    }).toList(growable: false);
+    final List<Row> foreignKeyRows =
+        select('PRAGMA foreign_key_list($identifier)');
+    final List<SqliteForeignKeyInfo> foreignKeys = foreignKeyRows
+        .map((Row row) => SqliteForeignKeyInfo(
+              table: row['table']! as String,
+              fromColumn: row['from']! as String,
+              toColumn: row['to'] as String? ?? '',
+              onUpdate: row['on_update']! as String,
+              onDelete: row['on_delete']! as String,
+            ))
+        .toList(growable: false);
+    return SqliteTableInfo(
+      name: table,
+      columns: columns,
+      indexes: indexes,
+      foreignKeys: foreignKeys,
+    );
+  }
+
+  String _quoteIdentifier(String value) {
+    if (value.isEmpty || value.contains('\u0000')) {
+      throw ArgumentError.value(
+          value, 'identifier', 'Invalid SQLite identifier');
+    }
+    return '"${value.replaceAll('"', '""')}"';
   }
 
   /// Legacy sync API (pre-). Use [selectAsync] in
@@ -373,6 +498,18 @@ class SqliteQueryProvider
       }
       return selectWithBinds(sql, binds);
     });
+  }
+
+  /// Async counterpart of [selectMapped].
+  Future<List<T>> selectMappedAsync<T>(
+    SqliteQuery query,
+    T Function(Row row) mapper,
+  ) async {
+    if (!query.expectsRows) {
+      throw ArgumentError.value(query, 'query', 'Expected a SELECT query');
+    }
+    final List<Object?> rows = await selectAsync(query.sql, query.binds);
+    return rows.cast<Row>().map(mapper).toList(growable: false);
   }
 
   @override
