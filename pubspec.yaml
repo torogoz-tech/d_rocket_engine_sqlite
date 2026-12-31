@@ -1,6 +1,6 @@
 name: d_rocket_engine_sqlite
 description: SQLite engine for d_rocket with LINQ push-down, migrations and SQLCipher support.
-version: 3.0.0
+version: 3.0.1
 
 repository: https://github.com/torogoz-tech/d_rocket_engine_sqlite
 homepage: https://github.com/torogoz-tech/d_rocket_engine_sqlite

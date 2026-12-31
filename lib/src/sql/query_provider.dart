@@ -114,12 +114,13 @@ class SqliteQueryProvider
   ///
   /// If [encryptionConfig] is non-null and [password] is also
   /// non-null, the four SQLCipher PRAGMAs in the config are
-  /// applied right after `PRAGMA key` (the order SQLCipher
-  /// requires). The config is validated first; a bad value
+  /// applied before `PRAGMA key` (the order required by the
+  /// supported SQLCipher builds). The config is validated first; a bad value
   /// raises [ArgumentError] before the engine is touched.
   factory SqliteQueryProvider.inMemory({
     String? password,
     EncryptionConfig? encryptionConfig,
+    bool requireEncryption = false,
   }) {
     encryptionConfig?.validate();
     final Database db = sqlite3.openInMemory();
@@ -127,7 +128,14 @@ class SqliteQueryProvider
     if (password != null) {
       _applyPragmaKey(db, password, encryptionConfig);
     }
-    return SqliteQueryProvider._(db);
+    final SqliteQueryProvider provider = SqliteQueryProvider._(db);
+    if (requireEncryption && !provider.usesSqlCipher) {
+      provider.dispose();
+      throw DatabaseException(
+        'Encryption was required, but the active SQLite engine is not SQLCipher-backed.',
+      );
+    }
+    return provider;
   }
 
   /// Opens a file-backed database at [path].
@@ -145,13 +153,14 @@ class SqliteQueryProvider
   ///
   /// If [encryptionConfig] is non-null and [password] is also
   /// non-null, the four SQLCipher PRAGMAs in the config are
-  /// applied right after `PRAGMA key` (the order SQLCipher
-  /// requires). The config is validated first; a bad value
+  /// applied before `PRAGMA key` (the order required by the
+  /// supported SQLCipher builds). The config is validated first; a bad value
   /// raises [ArgumentError] before the engine is touched.
   factory SqliteQueryProvider.file(
     String path, {
     String? password,
     EncryptionConfig? encryptionConfig,
+    bool requireEncryption = false,
   }) {
     encryptionConfig?.validate();
     final Database db = sqlite3.open(path);
@@ -159,7 +168,14 @@ class SqliteQueryProvider
     if (password != null) {
       _applyPragmaKey(db, password, encryptionConfig);
     }
-    return SqliteQueryProvider._(db);
+    final SqliteQueryProvider provider = SqliteQueryProvider._(db);
+    if (requireEncryption && !provider.usesSqlCipher) {
+      provider.dispose();
+      throw DatabaseException(
+        'Encryption was required, but the active SQLite engine is not SQLCipher-backed.',
+      );
+    }
+    return provider;
   }
 
   /// Wraps an existing `Database` instance. Use this if the caller
@@ -210,8 +226,8 @@ class SqliteQueryProvider
     EncryptionConfig? config,
   ]) {
     final String escaped = password.replaceAll("'", "''");
-    db.execute("PRAGMA key = '$escaped'");
     config?.applyTo(db);
+    db.execute("PRAGMA key = '$escaped'");
     try {
       db.select('SELECT count(*) FROM sqlite_master');
     } on SqliteException catch (e) {
@@ -520,6 +536,19 @@ class SqliteQueryProvider
   }
 
   @override
+  Future<int?> executeAndReturnAffectedAsync(String sql,
+      [List<Object?>? binds]) {
+    return _wrapAsync(() async {
+      execute(sql, binds);
+      final List<Row> rows = _db.select('SELECT changes() AS changes');
+      return rows.isEmpty ? null : rows.first['changes'] as int;
+    });
+  }
+
+  /// Whether this live connection exposes SQLCipher metadata.
+  bool get usesSqlCipher => _db.select('PRAGMA cipher_version').isNotEmpty;
+
+  @override
   Future<int> lastInsertRowIdAsync() async => _wrap(() => _db.lastInsertRowId);
 
   @override
@@ -569,9 +598,9 @@ void _recordDatabaseEvent({
       startedAt: started,
       duration: DateTime.now().difference(started),
       success: error == null,
-      error: error?.toString(),
+      error: error == null ? null : redactPragmaKey(error.toString()),
       metadata: <String, Object?>{
-        'sql': sql,
+        'sql': redactPragmaKey(sql),
         'sqlKind': _sqlOperation(sql),
         if (binds != null) 'bindCount': binds.length,
         if (binds != null)

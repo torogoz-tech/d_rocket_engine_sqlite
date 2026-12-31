@@ -45,7 +45,6 @@ import 'sql/encryption_config.dart';
 import 'sql/encryption_status.dart';
 import 'sql/key_provider.dart';
 import 'sql/query_provider.dart';
-import 'sql/sqlcipher_probe.dart';
 
 /// (SQLite-First): the user-facing database
 /// facade. Wraps a [SqliteQueryProvider] (the internal
@@ -57,7 +56,7 @@ import 'sql/sqlcipher_probe.dart';
 class Db {
   final SqliteQueryProvider _provider;
   final DbContext _ctx;
-  final String? _password;
+  final bool _openedWithKey;
   final KeyProvider? _keyProvider;
   final EncryptionConfig? _encryptionConfig;
   IdentityLogoutRegistration? _identityRegistration;
@@ -69,7 +68,7 @@ class Db {
     KeyProvider? keyProvider,
     EncryptionConfig? encryptionConfig,
     IdentitySessionManager? identity,
-  })  : _password = password,
+  })  : _openedWithKey = password != null || keyProvider != null,
         _keyProvider = keyProvider,
         _encryptionConfig = encryptionConfig {
     _identityRegistration =
@@ -86,8 +85,9 @@ class Db {
   /// map contains at least the following keys:
   ///
   /// * `isOpen: bool` — same as the [isOpen] getter.
-  /// * `encrypted: bool` — `true` if the connection
-  ///   was opened with a `password:` or `keyProvider:`.
+  /// * `encrypted: bool` — `true` only when the active
+  ///   connection reports SQLCipher support and it was
+  ///   opened with a `password:` or `keyProvider:`.
   /// * `encryptionStatus: EncryptionStatus` — the
   ///   posture (plain / encrypted / unknown). See
   ///   the `EncryptionStatus` docstring for the
@@ -102,15 +102,15 @@ class Db {
   /// a typed record, so it is easy to log to JSON,
   /// post to a debug endpoint, or print.
   Map<String, Object?> diagnostics() {
-    final bool wasEncrypted = _password != null || _keyProvider != null;
-    final EncryptionStatus status = wasEncrypted
-        ? (isSqlCipherAvailable()
+    final bool wasEncrypted = _openedWithKey && _provider.usesSqlCipher;
+    final EncryptionStatus status = _openedWithKey
+        ? (_provider.usesSqlCipher
             ? EncryptionStatus.encrypted
-            : EncryptionStatus.unknown)
+            : EncryptionStatus.plain)
         : EncryptionStatus.plain;
     final String keySource = _keyProvider != null
         ? 'keyProvider'
-        : (_password != null ? 'password' : 'none');
+        : (_openedWithKey ? 'password' : 'none');
 
     return <String, Object?>{
       'isOpen': isOpen,
@@ -166,6 +166,7 @@ class Db {
     Future<void> Function(Db db)? onCreate,
     List<EntityMeta> entityMetas = const <EntityMeta>[],
     bool autoMigrate = false,
+    bool requireEncryption = false,
     IdentitySessionManager? identity,
     //: [engine] (a [DbEngine]) is the
     // explicit way to choose the engine.
@@ -195,6 +196,7 @@ class Db {
       keyProvider: keyProvider,
       engine: engine,
       identity: identity,
+      requireEncryption: requireEncryption,
     );
     return db;
   }
@@ -211,6 +213,7 @@ class Db {
     Future<void> Function(Db db)? onCreate,
     List<EntityMeta> entityMetas = const <EntityMeta>[],
     bool autoMigrate = false,
+    bool requireEncryption = false,
     IdentitySessionManager? identity,
     DbEngine? engine,
   }) async {
@@ -230,6 +233,7 @@ class Db {
       keyProvider: keyProvider,
       engine: engine,
       identity: identity,
+      requireEncryption: requireEncryption,
     );
     return db;
   }
@@ -261,6 +265,7 @@ class Db {
     bool autoMigrate = false,
     DbEngine? engine,
     IdentitySessionManager? identity,
+    bool requireEncryption = false,
   }) async {
     //: prefer the explicit engine (the
     // new path) over the registry (the
@@ -291,34 +296,40 @@ class Db {
       );
     }
     final SqliteQueryProvider provider = raw;
-    final DbContext ctx = _SqliteRocketContext(
-      provider,
-      entityMetas: entityMetas,
-    );
-    final Db db = Db._(
-      provider,
-      ctx,
-      password: rawPassword,
-      keyProvider: keyProvider,
-      encryptionConfig: encryptionConfig,
-      identity: identity,
-    );
-    if (strategy != null) {
-      await db.migrateStrategy(strategy);
+    if (requireEncryption && !provider.usesSqlCipher) {
+      await provider.disposeAsync();
+      throw DatabaseException(
+        'Encryption was required, but the active SQLite engine is not '
+        'SQLCipher-backed.',
+      );
     }
-    if (onCreate != null) {
-      await onCreate(db);
+    try {
+      final DbContext ctx = _SqliteRocketContext(
+        provider,
+        entityMetas: entityMetas,
+      );
+      final Db db = Db._(
+        provider,
+        ctx,
+        password: rawPassword,
+        keyProvider: keyProvider,
+        encryptionConfig: encryptionConfig,
+        identity: identity,
+      );
+      if (strategy != null) {
+        await db.migrateStrategy(strategy);
+      }
+      if (onCreate != null) {
+        await onCreate(db);
+      }
+      if (autoMigrate && entityMetas.isNotEmpty) {
+        await db.runAutoMigrations();
+      }
+      return db;
+    } catch (_) {
+      await provider.disposeAsync();
+      rethrow;
     }
-    if (autoMigrate && entityMetas.isNotEmpty) {
-      // Run the auto-migrator AFTER any manual
-      // migrations. The auto-migrator is a no-op
-      // if the schema is already in sync with the
-      // entity list (it just rewrites the snapshot
-      // row to keep the state in lockstep with the
-      // codegen-emitted entity list).
-      await db.runAutoMigrations();
-    }
-    return db;
   }
 
   /// helper: validates that exactly one of [password] or
@@ -533,6 +544,11 @@ class Db {
         'or "newKeyProvider"',
       );
     }
+    if (!_provider.usesSqlCipher) {
+      throw DatabaseException(
+        'Db.changePassword requires a SQLCipher-backed SQLite connection.',
+      );
+    }
     final String escaped = resolved.replaceAll("'", "''");
     try {
       await _provider.executeAsync("PRAGMA rekey = '$escaped'");
@@ -540,7 +556,7 @@ class Db {
       rethrow;
     } on Object catch (e) {
       throw DatabaseException(
-        'Failed to rekey database: ${e.toString()}',
+        'Failed to rekey database: ${redactPragmaKey(e.toString())}',
         cause: e,
       );
     }

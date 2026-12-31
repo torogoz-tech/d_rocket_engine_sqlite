@@ -25,8 +25,8 @@
 ///   (default `true`). Zeros the key from process
 ///   memory on close. Recommended on Android and iOS.
 ///
-/// All four PRAGMAs are applied after `PRAGMA key`
-/// (the order required by SQLCipher) and before the
+/// All four PRAGMAs are applied before `PRAGMA key`
+/// so custom defaults affect the key derivation, and before the
 /// open-time verification query. A vanilla SQLite
 /// engine silently ignores all four, so the
 /// `EncryptionConfig` is harmless without a SQLCipher

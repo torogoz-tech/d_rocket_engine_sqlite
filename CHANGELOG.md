@@ -8,6 +8,23 @@ documented in this file. Versions follow
 `d_rocket_engine_sqlite` release with the same
 version number.
 
+## [3.0.1]
+
+### Fixed
+
+* Added live SQLCipher capability detection and `requireEncryption` guards so a
+  vanilla SQLite build cannot silently report a password-protected database.
+* Applied encryption configuration in the required order, made plain SQLite
+  `changePassword` fail explicitly, redacted key material from diagnostics and
+  close the provider when opening or migration fails.
+* Added same-connection affected-row reporting for async mutations.
+
+### Tests
+
+* Updated encryption assertions to distinguish SQLCipher capability from a
+  caller-provided password and retained coverage for key redaction and open
+  failure cleanup.
+
 ## [3.0.0]
 
 * Removed the unnecessary direct Flutter SDK dependency from the SQLite

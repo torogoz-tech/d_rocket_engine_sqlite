@@ -183,9 +183,42 @@ void main() {
         throwsA(isA<ArgumentError>()),
       );
     });
+
+    test('requireEncryption rejects a vanilla SQLite build', () {
+      expect(
+        () => SqliteQueryProvider.inMemory(
+          password: 'test',
+          requireEncryption: true,
+        ),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
+
+    test('Db.inMemory requireEncryption rejects a vanilla SQLite build',
+        () async {
+      await expectLater(
+        () => Db.inMemory(
+          password: 'test',
+          requireEncryption: true,
+        ),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
   });
 
   group('Db.changePassword — argument validation', () {
+    test('does not silently rekey a plain SQLite connection', () async {
+      final Db db = await Db.inMemory();
+      try {
+        await expectLater(
+          db.changePassword(newPassword: 'new'),
+          throwsA(isA<DatabaseException>()),
+        );
+      } finally {
+        await db.close();
+      }
+    });
+
     test('throws when called without a newPassword or newKeyProvider',
         () async {
       final Db db = await Db.inMemory(password: 'old');
@@ -349,7 +382,7 @@ void main() {
       final Db db = await Db.inMemory(password: 'k');
       try {
         final Map<String, Object?> d = db.diagnostics();
-        expect(d['encrypted'], isTrue);
+        expect(d['encrypted'], isSqlCipherAvailable());
         expect(d['keySource'], 'password');
         expect(d['encryptionConfig'], isNull);
       } finally {
@@ -363,7 +396,7 @@ void main() {
       );
       try {
         final Map<String, Object?> d = db.diagnostics();
-        expect(d['encrypted'], isTrue);
+        expect(d['encrypted'], isSqlCipherAvailable());
         expect(d['keySource'], 'keyProvider');
       } finally {
         await db.close();
@@ -406,19 +439,11 @@ void main() {
       () async {
         final Db db = await Db.inMemory(password: 'k');
         try {
-          // On a SQLCipher build, status is
-          // EncryptionStatus.encrypted. On vanilla
-          // SQLite (the dev machine), it is
-          // EncryptionStatus.unknown — the probe
-          // couldn't confirm the engine. Both
-          // indicate "the key was sent", so the
-          // contract is met.
           expect(
             db.diagnostics()['encryptionStatus'],
-            anyOf(
-              EncryptionStatus.encrypted,
-              EncryptionStatus.unknown,
-            ),
+            isSqlCipherAvailable()
+                ? EncryptionStatus.encrypted
+                : EncryptionStatus.plain,
           );
         } finally {
           await db.close();
