@@ -16,33 +16,20 @@
 // A second reopen with the wrong password must throw a
 // [DatabaseException] at open time (not at first read).
 //
-// 3. **Probe helper.** `_sqlcipherAvailable()` is used to
-// gate the encryption round-trip tests. The probe opens
-// an in-memory DB with a deliberately wrong password:
-// if the engine is SQLCipher, the first verification
-// query raises `SQLITE_NOTADB` and the probe returns
-// true. If the engine is vanilla SQLite, the `PRAGMA key`
-// is a no-op and the probe returns false.
+// 3. Detect the loaded library directly. An empty in-memory database
+// accepts a new key even when SQLCipher is present.
 
 import 'dart:io';
 
 import 'package:d_rocket_engine_sqlite/d_rocket_engine_sqlite.dart';
 import 'package:test/test.dart';
 
-bool? _sqlcipherCache;
-
 bool _sqlcipherAvailable() {
-  if (_sqlcipherCache != null) return _sqlcipherCache!;
+  final provider = SqliteQueryProvider.inMemory();
   try {
-    final SqliteQueryProvider p = SqliteQueryProvider.inMemory(
-      password: '__d_rocket_probe__',
-    );
-    p.dispose();
-    _sqlcipherCache = false;
-    return false;
-  } on DatabaseException {
-    _sqlcipherCache = true;
-    return true;
+    return provider.usesSqlCipher;
+  } finally {
+    provider.dispose();
   }
 }
 
