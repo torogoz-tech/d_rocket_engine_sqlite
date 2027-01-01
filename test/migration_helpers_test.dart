@@ -1,4 +1,3 @@
-import 'package:d_rocket/d_rocket.dart';
 import 'package:d_rocket_engine_sqlite/d_rocket_engine_sqlite.dart';
 import 'package:test/test.dart';
 
@@ -15,12 +14,13 @@ void main() {
       );
       provider.execute('BEGIN');
 
-      final MigrationExecutor execute = (
+      void execute(
         String sql, [
         List<Object?>? binds,
       ]) {
         provider.execute(sql, binds);
-      };
+      }
+
       execute.rebuildTable(
         'events',
         'CREATE TABLE "events" ("id" INTEGER PRIMARY KEY, "name" TEXT NOT NULL, "amount" REAL NOT NULL DEFAULT 0)',

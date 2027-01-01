@@ -68,11 +68,19 @@ class Db {
     KeyProvider? keyProvider,
     EncryptionConfig? encryptionConfig,
     IdentitySessionManager? identity,
+    bool clearPendingOnLogout = false,
   })  : _openedWithKey = password != null || keyProvider != null,
         _keyProvider = keyProvider,
         _encryptionConfig = encryptionConfig {
-    _identityRegistration =
-        identity?.registerLogoutHandler(clearPendingSyncChanges);
+    _identityRegistration = identity?.registerLogoutHandler(() async {
+      _ctx.stopSyncTriggers();
+      try {
+        if (clearPendingOnLogout) await clearPendingSyncChanges();
+      } finally {
+        // End access to the old owner's database even if cleanup fails.
+        await close();
+      }
+    });
   }
 
   /// Whether the connection is still alive. `false`
@@ -157,6 +165,9 @@ class Db {
   /// (providing both [strategy] and [onCreate]) is
   /// allowed but the [onCreate] callback runs AFTER the
   /// strategy.
+  /// An identity-bound database closes on logout. Use a separate path per
+  /// owner and reopen after authenticating. Only set [clearPendingOnLogout]
+  /// when discarding unsent mutations is an explicit application policy.
   static Future<Db> open({
     required String path,
     String? password,
@@ -168,6 +179,7 @@ class Db {
     bool autoMigrate = false,
     bool requireEncryption = false,
     IdentitySessionManager? identity,
+    bool clearPendingOnLogout = false,
     //: [engine] (a [DbEngine]) is the
     // explicit way to choose the engine.
     // When provided, the [EngineRegistry]
@@ -196,6 +208,7 @@ class Db {
       keyProvider: keyProvider,
       engine: engine,
       identity: identity,
+      clearPendingOnLogout: clearPendingOnLogout,
       requireEncryption: requireEncryption,
     );
     return db;
@@ -205,6 +218,7 @@ class Db {
   /// Same semantics as [open] for [password],
   /// [keyProvider], [encryptionConfig], [strategy] and
   /// [onCreate].
+  /// Logout closes the identity-bound handle. In-memory data ends at close.
   static Future<Db> inMemory({
     String? password,
     KeyProvider? keyProvider,
@@ -215,6 +229,7 @@ class Db {
     bool autoMigrate = false,
     bool requireEncryption = false,
     IdentitySessionManager? identity,
+    bool clearPendingOnLogout = false,
     DbEngine? engine,
   }) async {
     final String? resolvedPassword = await _resolveKey(
@@ -233,6 +248,7 @@ class Db {
       keyProvider: keyProvider,
       engine: engine,
       identity: identity,
+      clearPendingOnLogout: clearPendingOnLogout,
       requireEncryption: requireEncryption,
     );
     return db;
@@ -265,6 +281,7 @@ class Db {
     bool autoMigrate = false,
     DbEngine? engine,
     IdentitySessionManager? identity,
+    bool clearPendingOnLogout = false,
     bool requireEncryption = false,
   }) async {
     //: prefer the explicit engine (the
@@ -315,6 +332,7 @@ class Db {
         keyProvider: keyProvider,
         encryptionConfig: encryptionConfig,
         identity: identity,
+        clearPendingOnLogout: clearPendingOnLogout,
       );
       if (strategy != null) {
         await db.migrateStrategy(strategy);
@@ -384,6 +402,7 @@ class Db {
   /// returned list is consistent across app
   /// restarts.
   Future<List<SyncChange>> pendingSyncChanges() async {
+    if (!isOpen) throw StateError('Database is closed.');
     await _ctx.ensureQueueHydrated();
     return _ctx.pendingSyncChanges;
   }
@@ -565,6 +584,8 @@ class Db {
   /// Closes the database. After this, all `set<T>`
   /// operations will throw.
   Future<void> close() async {
+    if (!isOpen) return;
+    _ctx.stopSyncTriggers();
     _identityRegistration?.dispose();
     _identityRegistration = null;
     await _provider.disposeAsync();

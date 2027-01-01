@@ -563,7 +563,8 @@ class SqliteQueryProvider
 
   @override
   Future<void> rollbackAsync() async {
-    execute('ROLLBACK');
+    // SQLite may already have aborted the transaction on SQLITE_FULL.
+    if (!_db.autocommit) execute('ROLLBACK');
   }
 
   @override

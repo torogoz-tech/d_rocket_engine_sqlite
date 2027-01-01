@@ -4,7 +4,7 @@
   <img src="assets/banner.png" alt="d_rocket_engine_sqlite banner" width="100%">
 </p>
 
-> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 3.0.0.**
+> **The SQLite engine for [d_rocket](https://pub.dev/packages/d_rocket) 3.0.2.**
 > Register once at app startup; the `Db` / `DbContext` /
 > `DbSet` / LINQ-SQL `Queryable` / auto-migrations
 > stack lights up. If you only need serialization,
@@ -31,13 +31,13 @@ Consumers opt in:
 ```yaml
 # pubspec.yaml
 dependencies:
-  d_rocket: ^3.0.0
+  d_rocket: ^3.0.2
 
   # Only add this if you use Db / DbContext / DbSet /
   # auto-migrations. Without it (or another
   # d_rocket_engine_* engine), Db.open throws a
   # clear "no engine registered" error.
-  d_rocket_engine_sqlite: ^3.0.0
+  d_rocket_engine_sqlite: ^3.0.2
 ```
 
 ```dart
@@ -85,7 +85,7 @@ void main() async {
 ## Native binding strategy
 
 > **Important: this engine uses `package:sqlite3` for its native SQLite
-> transport.** This remains the supported 3.0.0 implementation; d_rocket does
+> transport.** This remains the supported 3.0.2 implementation; d_rocket does
 > not claim to ship a replacement native binding in this release.
 
 **What this means for you today:**
@@ -94,7 +94,7 @@ void main() async {
   macOS, Windows, and Linux.
 * The native lib (`libsqlite3` / SQLCipher) is
   loaded via `package:sqlite3`.
-* The public engine API is stable for the 3.0.0
+* The public engine API is stable for the 3.0.2
   contract; native binding changes require a
   separately documented compatibility decision.
 
@@ -118,7 +118,7 @@ void main() async {
 ```
 your app
   ↓ Db.open(path: 'app.db', ...)
-  d_rocket_engine_sqlite (3.0.0)
+  d_rocket_engine_sqlite (3.0.2)
   ↓ Db()  →  d_rocket EngineRegistry.findOrThrow() → SqliteEngine
   ↓ SqliteQueryProvider.file(path, password: ..., config: ...)
   ↓ LINQ: Queryable<T> + translator.dart (SQL → SQL fragments)
@@ -218,29 +218,23 @@ remains parameterized and SQLite-specific; the mapper is the explicit,
 type-safe boundary back into the application model.
 
 `Db.pendingSyncChanges()` rehydrates the durable mutation queue after a process
-restart. Applications that intentionally discard user-scoped offline work can
-call `Db.clearPendingSyncChanges()` from their logout policy. When the database
-is opened with `identity: identitySessionManager`, the SQLite facade registers
-that cleanup automatically and clears pending user-scoped mutations during
-logout. The registration is removed when `Db.close()` is called. Without
-`identity`, d_rocket does not silently delete queued mutations on an identity
-change.
+restart. With `identity`, logout stops sync triggers and closes the handle.
+Pending work stays in the file by default. Use a different database path
+and sync state store for each owner and reopen after authenticating.
+A shared file does not partition data by identity. An in-memory database
+loses all data when closed.
 
 ```dart
 final db = await Db.open(
-  path: 'app.db',
+  path: ownerDatabasePath,
   identity: identitySessionManager,
+  clearPendingOnLogout: false,
 );
 ```
 
-## Status (2026-12-09)
-
-| | |
-|---|---|
-| Current release line | 3.0.0 (paired with d_rocket 3.0.0) |
-| pana | (scored by pub.dev on first publish) |
-| Tests | 303 passing, 1 skip when no SQLCipher |
-| Lockstep | follows d_rocket 3.0.0 |
+Set `clearPendingOnLogout: true` to deliberately discard unsent mutations
+on linked logout, or call `await db.clearPendingSyncChanges()` before closing.
+Neither operation removes business rows from the database.
 
 ## License
 

@@ -8,6 +8,14 @@ documented in this file. Versions follow
 `d_rocket_engine_sqlite` release with the same
 version number.
 
+## [3.0.2]
+
+### Fixed
+
+* Preserve unsent operations in file-backed databases on identity logout. The linked database closes. Reopen a separate file per authenticated owner. Set `clearPendingOnLogout: true` only to deliberately discard pending work.
+* Preserve the original SQLite error when SQLite has already rolled back a transaction, including SQLITE_FULL.
+* Use the 3.0.2 core for lossless queue retention, per-operation acknowledgements, checkpoint recovery and LINQ corrections.
+
 ## [3.0.1]
 
 ### Fixed

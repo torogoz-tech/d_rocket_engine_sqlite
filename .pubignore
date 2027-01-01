@@ -2,3 +2,4 @@ build/
 coverage/
 .dart_tool/
 pubspec_overrides.yaml
+sqlite::memory:
